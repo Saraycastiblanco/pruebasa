@@ -215,13 +215,19 @@ class _AuthCornerPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-Widget _authField(String label, String hint, {bool obscureText = false, TextInputType? keyboardType}) {
+Widget _authField(String label, String hint, {bool obscureText = false, TextInputType? keyboardType, TextEditingController? controller, Widget? trailing}) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: const TextStyle(color: _authLabelColor, fontSize: 12, letterSpacing: 0.8)),
+      Row(
+        children: [
+          Expanded(child: Text(label, style: const TextStyle(color: _authLabelColor, fontSize: 12, letterSpacing: 0.8))),
+          ?trailing,
+        ],
+      ),
       const SizedBox(height: 6),
       TextField(
+        controller: controller,
         obscureText: obscureText,
         keyboardType: keyboardType,
         style: const TextStyle(color: Colors.white),
@@ -240,12 +246,12 @@ Widget _authField(String label, String hint, {bool obscureText = false, TextInpu
   );
 }
 
-Widget _authDialog(BuildContext context, {required String title, required List<Widget> fields, required String actionLabel, required String footerText, required String footerLink, required VoidCallback onFooterTap}) {
+Widget _authShell(BuildContext context, {VoidCallback? onBack, required List<Widget> children}) {
   return Dialog(
     backgroundColor: Colors.transparent,
     insetPadding: const EdgeInsets.all(24),
     child: CustomPaint(
-      painter: const _AuthCornerPainter(),
+      foregroundPainter: const _AuthCornerPainter(),
       child: Container(
         width: 380,
         decoration: BoxDecoration(
@@ -258,47 +264,26 @@ Widget _authDialog(BuildContext context, {required String title, required List<W
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close, color: Colors.white70),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
+              Row(
+                children: [
+                  if (onBack != null)
+                    IconButton(
+                      onPressed: onBack,
+                      icon: const Icon(Icons.arrow_back, color: Colors.white70),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: Colors.white70),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
               ),
               const SizedBox(height: 4),
-              Text(title, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w300, letterSpacing: 1)),
-              const SizedBox(height: 8),
-              Container(width: 64, height: 3, color: HomeScreen.greenColor),
-              const SizedBox(height: 20),
-              for (final field in fields) ...[field, const SizedBox(height: 16)],
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: HomeScreen.greenColor,
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: const RoundedRectangleBorder(),
-                  ),
-                  child: Text(actionLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 0.5)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  children: [
-                    Text(footerText, style: const TextStyle(color: _authLabelColor, fontSize: 13)),
-                    GestureDetector(
-                      onTap: onFooterTap,
-                      child: Text(footerLink, style: const TextStyle(color: HomeScreen.greenColor, fontSize: 13, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-              ),
+              ...children,
             ],
           ),
         ),
@@ -307,23 +292,99 @@ Widget _authDialog(BuildContext context, {required String title, required List<W
   );
 }
 
+Widget _authTitle(String text, {IconData? icon, bool centered = false}) {
+  return Column(
+    crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
+        children: [
+          if (icon != null) ...[Icon(icon, color: HomeScreen.greenColor, size: 22), const SizedBox(width: 8)],
+          Flexible(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w300, letterSpacing: 1))),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Container(width: 64, height: 3, color: HomeScreen.greenColor),
+    ],
+  );
+}
+
+Widget _authPrimaryButton(String label, VoidCallback onPressed) {
+  return SizedBox(
+    width: double.infinity,
+    child: ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: HomeScreen.greenColor,
+        foregroundColor: Colors.black,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: const RoundedRectangleBorder(),
+      ),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 0.5)),
+    ),
+  );
+}
+
+Widget _authSecondaryButton(String label, VoidCallback onPressed) {
+  return SizedBox(
+    width: double.infinity,
+    child: OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        side: const BorderSide(color: Color(0xFF3A4654)),
+        shape: const RoundedRectangleBorder(),
+      ),
+      child: Text(label, style: const TextStyle(color: _authLabelColor, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+    ),
+  );
+}
+
+Widget _authFooter(String text, String link, VoidCallback onTap) {
+  return Center(
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        Text(text, style: const TextStyle(color: _authLabelColor, fontSize: 13)),
+        GestureDetector(
+          onTap: onTap,
+          child: Text(link, style: const TextStyle(color: HomeScreen.greenColor, fontSize: 13, fontWeight: FontWeight.bold)),
+        ),
+      ],
+    ),
+  );
+}
+
 Future<void> showLoginDialog(BuildContext context) async {
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => _authDialog(
+    builder: (dialogContext) => _authShell(
       dialogContext,
-      title: 'INICIAR SESIÓN',
-      fields: [
+      children: [
+        _authTitle('INICIAR SESIÓN'),
+        const SizedBox(height: 20),
         _authField('EMAIL', 'tu@email.com', keyboardType: TextInputType.emailAddress),
-        _authField('CONTRASEÑA', '••••••••', obscureText: true),
+        const SizedBox(height: 16),
+        _authField(
+          'CONTRASEÑA',
+          '••••••••',
+          obscureText: true,
+          trailing: GestureDetector(
+            onTap: () {
+              Navigator.of(dialogContext).pop();
+              showForgotPasswordDialog(context);
+            },
+            child: const Text('¿OLVIDASTE TU CONTRASEÑA?', style: TextStyle(color: HomeScreen.greenColor, fontSize: 11, fontWeight: FontWeight.bold)),
+          ),
+        ),
+        const SizedBox(height: 20),
+        _authPrimaryButton('INICIAR SESIÓN', () => Navigator.of(dialogContext).pop()),
+        const SizedBox(height: 16),
+        _authFooter('¿No tienes cuenta? ', 'Regístrate aquí', () {
+          Navigator.of(dialogContext).pop();
+          showRegisterDialog(context);
+        }),
       ],
-      actionLabel: 'INICIAR SESIÓN',
-      footerText: '¿No tienes cuenta? ',
-      footerLink: 'Regístrate aquí',
-      onFooterTap: () {
-        Navigator.of(dialogContext).pop();
-        showRegisterDialog(context);
-      },
     ),
   );
 }
@@ -331,22 +392,115 @@ Future<void> showLoginDialog(BuildContext context) async {
 Future<void> showRegisterDialog(BuildContext context) async {
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => _authDialog(
+    builder: (dialogContext) => _authShell(
       dialogContext,
-      title: 'REGÍSTRATE',
-      fields: [
+      children: [
+        _authTitle('REGÍSTRATE'),
+        const SizedBox(height: 20),
         _authField('NOMBRE COMPLETO', 'Tu nombre'),
+        const SizedBox(height: 16),
         _authField('EMAIL', 'tu@email.com', keyboardType: TextInputType.emailAddress),
+        const SizedBox(height: 16),
         _authField('CONTRASEÑA', '••••••••', obscureText: true),
+        const SizedBox(height: 16),
         _authField('TELÉFONO', '+57 123 456 789', keyboardType: TextInputType.phone),
+        const SizedBox(height: 20),
+        _authPrimaryButton('CREAR CUENTA', () => Navigator.of(dialogContext).pop()),
+        const SizedBox(height: 16),
+        _authFooter('¿Ya tienes cuenta? ', 'Inicia sesión', () {
+          Navigator.of(dialogContext).pop();
+          showLoginDialog(context);
+        }),
       ],
-      actionLabel: 'CREAR CUENTA',
-      footerText: '¿Ya tienes cuenta? ',
-      footerLink: 'Inicia sesión',
-      onFooterTap: () {
+    ),
+  );
+}
+
+Future<void> showForgotPasswordDialog(BuildContext context) async {
+  final emailCtrl = TextEditingController();
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => _authShell(
+      dialogContext,
+      onBack: () {
         Navigator.of(dialogContext).pop();
         showLoginDialog(context);
       },
+      children: [
+        _authTitle('RECUPERAR CONTRASEÑA', icon: Icons.mail_outline),
+        const SizedBox(height: 16),
+        const Text(
+          'Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.',
+          style: TextStyle(color: _authLabelColor, fontSize: 13, height: 1.4),
+        ),
+        const SizedBox(height: 20),
+        _authField('CORREO ELECTRÓNICO', 'tu@email.com', keyboardType: TextInputType.emailAddress, controller: emailCtrl),
+        const SizedBox(height: 20),
+        _authPrimaryButton('ENVIAR ENLACE', () {
+          final email = emailCtrl.text.trim();
+          Navigator.of(dialogContext).pop();
+          showRecoveryEmailSentDialog(context, email);
+        }),
+        const SizedBox(height: 12),
+        _authSecondaryButton('VOLVER AL LOGIN', () {
+          Navigator.of(dialogContext).pop();
+          showLoginDialog(context);
+        }),
+      ],
+    ),
+  );
+}
+
+Future<void> showRecoveryEmailSentDialog(BuildContext context, String email) async {
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => _authShell(
+      dialogContext,
+      onBack: () {
+        Navigator.of(dialogContext).pop();
+        showForgotPasswordDialog(context);
+      },
+      children: [
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: HomeScreen.greenColor.withAlpha(30),
+              shape: BoxShape.circle,
+              border: Border.all(color: HomeScreen.greenColor, width: 2),
+            ),
+            child: const Icon(Icons.check_circle_outline, color: HomeScreen.greenColor, size: 34),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Center(child: _authTitle('¡CORREO ENVIADO!', centered: true)),
+        const SizedBox(height: 20),
+        const Center(
+          child: Text('Enviamos un enlace de recuperación a:', style: TextStyle(color: _authLabelColor, fontSize: 13)),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            email.isEmpty ? 'tu@email.com' : email,
+            style: const TextStyle(color: HomeScreen.greenColor, fontSize: 14, fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Center(
+          child: Text(
+            'Revisa tu bandeja de entrada y carpeta de spam.',
+            style: TextStyle(color: Color(0xFF6B7684), fontSize: 12),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: 20),
+        _authPrimaryButton('VOLVER AL LOGIN', () {
+          Navigator.of(dialogContext).pop();
+          showLoginDialog(context);
+        }),
+      ],
     ),
   );
 }
@@ -906,13 +1060,13 @@ class HomeScreen extends StatelessWidget {
           children: const [
             Icon(Icons.fitness_center, color: greenColor, size: 22),
             SizedBox(width: 8),
-            Text(
-              'GYMZONE',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 20,
-                color: greenColor,
-                letterSpacing: 1.2,
+            Text.rich(
+              TextSpan(
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, letterSpacing: 1.2),
+                children: [
+                  TextSpan(text: 'GYM', style: TextStyle(color: Colors.white)),
+                  TextSpan(text: 'ZONE', style: TextStyle(color: greenColor)),
+                ],
               ),
             ),
           ],
@@ -982,9 +1136,14 @@ class HomeScreen extends StatelessWidget {
                         style: TextStyle(color: greenColor, fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                       SizedBox(height: 4),
-                      Text(
-                        'GYMZONE',
-                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white),
+                      Text.rich(
+                        TextSpan(
+                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+                          children: [
+                            TextSpan(text: 'GYM', style: TextStyle(color: Colors.white)),
+                            TextSpan(text: 'ZONE', style: TextStyle(color: greenColor)),
+                          ],
+                        ),
                       ),
                       SizedBox(height: 4),
                       Text(
@@ -1021,8 +1180,11 @@ class HomeScreen extends StatelessWidget {
             Row(
               children: [
                 QuickCard(icon: Icons.fitness_center, title: 'Rutinas', isSelected: true),
+                const SizedBox(width: 12),
                 QuickCard(icon: Icons.restaurant, title: 'Menú'),
+                const SizedBox(width: 12),
                 QuickCard(icon: Icons.credit_card, title: 'Planes'),
+                const SizedBox(width: 12),
                 QuickCard(icon: Icons.person, title: 'Mi Cuenta'),
               ],
             ),
@@ -1078,7 +1240,11 @@ class HomeScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: cardBg,
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [greenColor.withAlpha(45), cardBg],
+                ),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: greenColor.withAlpha(128)),
                 boxShadow: [BoxShadow(color: Colors.black.withAlpha(128), blurRadius: 8, offset: Offset(0, 4))],
@@ -1091,7 +1257,14 @@ class HomeScreen extends StatelessWidget {
                     children: const [
                       Text('PLAN ELITE', style: TextStyle(color: greenColor, fontWeight: FontWeight.bold, fontSize: 12)),
                       SizedBox(height: 4),
-                      Text('\$100.000 /mes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: '\$100.000', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                            TextSpan(text: '/mes', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          ],
+                        ),
+                      ),
                       SizedBox(height: 4),
                       Text('Acceso total + entrenador personal', style: TextStyle(color: Colors.grey, fontSize: 11)),
                     ],
@@ -1105,7 +1278,7 @@ class HomeScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     ),
-                    child: const Text('ELEGIR', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    child: const Text('VER PLANES', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                   ),
                 ],
               ),
@@ -1127,7 +1300,11 @@ class HomeScreen extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: greenColor.withAlpha(38),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: greenColor.withAlpha(90)),
+            ),
             child: const Icon(Icons.play_arrow, color: greenColor, size: 20),
           ),
           const SizedBox(width: 12),
@@ -1173,7 +1350,11 @@ class _ServiceCard extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: const Color(0xFF90EE00).withAlpha(38),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF90EE00).withAlpha(90)),
+            ),
             child: Icon(icon, color: const Color(0xFF90EE00), size: 18),
           ),
           const SizedBox(width: 8),
@@ -1650,7 +1831,7 @@ class FitMenuScreen extends StatelessWidget {
                             final parsed = int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
                             final id = '${title.replaceAll(' ', '_')}_$parsed';
                             cart.add(CartItem(id: id, title: title, subtitle: subtitle ?? '', price: parsed, imageUrl: imageUrl));
-                            showLoginDialog(ctx);
+                            showLoginDialog(context);
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: FitMenuScreen.greenColor,
@@ -1719,7 +1900,14 @@ class _QuickCardState extends State<QuickCard> {
             transform: _hover ? Matrix4.diagonal3Values(1.01, 1.01, 1.0) : null,
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
-              color: bg,
+              color: selected ? null : bg,
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [green.withAlpha(60), bg],
+                    )
+                  : null,
               borderRadius: BorderRadius.circular(12),
               border: selected ? Border.all(color: green) : null,
             ),
