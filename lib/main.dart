@@ -181,27 +181,172 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 }
  
-// Diálogo simple de login y pantalla de perfil
+// Diálogos de autenticación (login / registro) y pantalla de perfil
+const _authCardBg = Color(0xFF131A26);
+const _authFieldBg = Color(0xFF05070A);
+const _authLabelColor = Color(0xFF8FA6B8);
+
+class _AuthCornerPainter extends CustomPainter {
+  const _AuthCornerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = HomeScreen.greenColor;
+    const corner = 22.0;
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 0)
+        ..lineTo(corner, 0)
+        ..lineTo(0, corner)
+        ..close(),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width, size.height)
+        ..lineTo(size.width - corner, size.height)
+        ..lineTo(size.width, size.height - corner)
+        ..close(),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+Widget _authField(String label, String hint, {bool obscureText = false, TextInputType? keyboardType}) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: const TextStyle(color: _authLabelColor, fontSize: 12, letterSpacing: 0.8)),
+      const SizedBox(height: 6),
+      TextField(
+        obscureText: obscureText,
+        keyboardType: keyboardType,
+        style: const TextStyle(color: Colors.white),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(color: Color(0xFF6B7684)),
+          filled: true,
+          fillColor: _authFieldBg,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: OutlineInputBorder(borderSide: const BorderSide(color: HomeScreen.greenColor), borderRadius: BorderRadius.zero),
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _authDialog(BuildContext context, {required String title, required List<Widget> fields, required String actionLabel, required String footerText, required String footerLink, required VoidCallback onFooterTap}) {
+  return Dialog(
+    backgroundColor: Colors.transparent,
+    insetPadding: const EdgeInsets.all(24),
+    child: CustomPaint(
+      painter: const _AuthCornerPainter(),
+      child: Container(
+        width: 380,
+        decoration: BoxDecoration(
+          color: _authCardBg,
+          border: Border.all(color: HomeScreen.greenColor),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close, color: Colors.white70),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(title, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w300, letterSpacing: 1)),
+              const SizedBox(height: 8),
+              Container(width: 64, height: 3, color: HomeScreen.greenColor),
+              const SizedBox(height: 20),
+              for (final field in fields) ...[field, const SizedBox(height: 16)],
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: HomeScreen.greenColor,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: const RoundedRectangleBorder(),
+                  ),
+                  child: Text(actionLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 0.5)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    Text(footerText, style: const TextStyle(color: _authLabelColor, fontSize: 13)),
+                    GestureDetector(
+                      onTap: onFooterTap,
+                      child: Text(footerLink, style: const TextStyle(color: HomeScreen.greenColor, fontSize: 13, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 Future<void> showLoginDialog(BuildContext context) async {
-  final emailCtrl = TextEditingController();
-  final passCtrl = TextEditingController();
   return showDialog<void>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: const Color(0xFF0E0E10),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('INICIAR SESIÓN', style: TextStyle(color: HomeScreen.greenColor, fontWeight: FontWeight.bold, fontSize: 18)),
-          const SizedBox(height: 12),
-          TextField(controller: emailCtrl, decoration: const InputDecoration(labelText: 'EMAIL', filled: true)),
-          const SizedBox(height: 8),
-          TextField(controller: passCtrl, decoration: const InputDecoration(labelText: 'CONTRASEÑA', filled: true), obscureText: true),
-          const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () { Navigator.of(context).pop(); }, style: ElevatedButton.styleFrom(backgroundColor: HomeScreen.greenColor, foregroundColor: Colors.black), child: const Text('INICIAR SESIÓN'))),
-        ]),
-      ),
+    builder: (dialogContext) => _authDialog(
+      dialogContext,
+      title: 'INICIAR SESIÓN',
+      fields: [
+        _authField('EMAIL', 'tu@email.com', keyboardType: TextInputType.emailAddress),
+        _authField('CONTRASEÑA', '••••••••', obscureText: true),
+      ],
+      actionLabel: 'INICIAR SESIÓN',
+      footerText: '¿No tienes cuenta? ',
+      footerLink: 'Regístrate aquí',
+      onFooterTap: () {
+        Navigator.of(dialogContext).pop();
+        showRegisterDialog(context);
+      },
+    ),
+  );
+}
+
+Future<void> showRegisterDialog(BuildContext context) async {
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => _authDialog(
+      dialogContext,
+      title: 'REGÍSTRATE',
+      fields: [
+        _authField('NOMBRE COMPLETO', 'Tu nombre'),
+        _authField('EMAIL', 'tu@email.com', keyboardType: TextInputType.emailAddress),
+        _authField('CONTRASEÑA', '••••••••', obscureText: true),
+        _authField('TELÉFONO', '+57 123 456 789', keyboardType: TextInputType.phone),
+      ],
+      actionLabel: 'CREAR CUENTA',
+      footerText: '¿Ya tienes cuenta? ',
+      footerLink: 'Inicia sesión',
+      onFooterTap: () {
+        Navigator.of(dialogContext).pop();
+        showLoginDialog(context);
+      },
     ),
   );
 }
@@ -269,7 +414,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () {},
+                    onPressed: () => showRegisterDialog(context),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       side: const BorderSide(color: greenColor),
@@ -443,15 +588,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
 
             Center(
-              child: ElevatedButton(
-                onPressed: () => showLoginDialog(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: greenColor,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => showLoginDialog(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: greenColor,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                  ),
+                  child: const Text('INICIAR SESIÓN / REGISTRARSE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, letterSpacing: 0.5)),
                 ),
-                child: const Text('INICIAR SESIÓN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
 
