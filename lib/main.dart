@@ -392,7 +392,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                       ElevatedButton(
-                        onPressed: () {},
+                        onPressed: () => showLoginDialog(context),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: greenColor,
                           foregroundColor: Colors.black,
@@ -438,6 +438,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: const Text('Ayuda y Soporte', style: TextStyle(color: Colors.white)),
               trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
               onTap: () {},
+            ),
+
+            const SizedBox(height: 24),
+
+            Center(
+              child: ElevatedButton(
+                onPressed: () => showLoginDialog(context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: greenColor,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('INICIAR SESIÓN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              ),
             ),
 
             const SizedBox(height: 32),
@@ -578,7 +593,7 @@ class CartScreen extends StatelessWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text('\$${(it.price * it.qty).toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.'')}', style: const TextStyle(fontWeight: FontWeight.bold, color: HomeScreen.greenColor, fontSize: 13)),
+                              Text('\$${(it.price * it.qty).toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.')}', style: const TextStyle(fontWeight: FontWeight.bold, color: HomeScreen.greenColor, fontSize: 13)),
                               const SizedBox(height: 8),
                               Container(
                                 decoration: BoxDecoration(
@@ -651,7 +666,10 @@ class CartScreen extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () => showCheckoutPSE(context),
+                        onPressed: () async {
+                          await showLoginDialog(context);
+                          if (context.mounted) showCheckoutPSE(context);
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: HomeScreen.greenColor,
                           foregroundColor: Colors.black,
@@ -831,7 +849,7 @@ class HomeScreen extends StatelessWidget {
                     right: 0,
                     bottom: 0,
                     child: ElevatedButton(
-                      onPressed: () {},
+                      onPressed: () => showLoginDialog(context),
                       style: ButtonStyle(
                         backgroundColor: WidgetStateProperty.all(greenColor),
                         foregroundColor: WidgetStateProperty.all(Colors.black),
@@ -931,7 +949,7 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                   ElevatedButton(
-                    onPressed: () {},
+                    onPressed: () => showLoginDialog(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: greenColor,
                       foregroundColor: Colors.black,
@@ -1060,7 +1078,7 @@ class RoutinesScreen extends StatelessWidget {
             const SizedBox(height: 12),
             _buildRoutineCard('CIRCUITO', 'Combinación perfecta de todo', '45 min', 'Intermedio', icon: Icons.timer),
             const SizedBox(height: 24),
-            Center(child: ElevatedButton(onPressed: () {}, child: const Text('COMIENZA HOY')))
+            Center(child: ElevatedButton(onPressed: () => showLoginDialog(context), child: const Text('COMIENZA HOY')))
           ],
         ),
       ),
@@ -1484,7 +1502,7 @@ class FitMenuScreen extends StatelessWidget {
                             final parsed = int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
                             final id = '${title.replaceAll(' ', '_')}_$parsed';
                             cart.add(CartItem(id: id, title: title, subtitle: subtitle ?? '', price: parsed, imageUrl: imageUrl));
-                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Añadido: $title')));
+                            showLoginDialog(ctx);
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: FitMenuScreen.greenColor,
@@ -1578,7 +1596,7 @@ class _QuickCardState extends State<QuickCard> {
 class PlansScreen extends StatelessWidget {
   const PlansScreen({super.key});
 
-  Widget _planCard(String title, String price, List<String> bullets, {bool highlighted = false, String? subtitle}) {
+  Widget _planCard(BuildContext context, String title, String price, List<String> bullets, {bool highlighted = false, String? subtitle}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -1599,7 +1617,7 @@ class PlansScreen extends StatelessWidget {
                 Row(children: [Text(price, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: HomeScreen.greenColor)), const SizedBox(width: 6), Text(subtitle ?? '/mes', style: const TextStyle(color: Colors.grey))]),
               ]),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: () => showLoginDialog(context),
                 style: ElevatedButton.styleFrom(backgroundColor: HomeScreen.greenColor, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                 child: const Text('ELEGIR'),
               ),
@@ -1654,10 +1672,10 @@ Column(
           const SizedBox(height: 8),
           const Text('ELIGE TU PLAN', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
           const SizedBox(height: 12),
-          _planCard('BÁSICO', '\$60.000', ['Acceso al gimnasio 24/7', 'Área de pesas y cardio', 'Vestuarios y duchas', 'Wi-Fi gratuito', 'App móvil de seguimiento']),
-          _planCard('PREMIUM', '\$80.000', ['Todo lo del plan Básico', 'Clases grupales ilimitadas', '1 sesión de entrenamiento personal/mes', 'Descuentos en nutrición', 'Invitaciones para amigos']),
-          _planCard('ELITE', '\$100.000', ['Todo lo del plan Premium', '4 sesiones de entrenamiento personal/mes', 'Plan nutricional personalizado', 'Masajes deportivos mensuales', 'Parking privado', 'Toallas y amenities premium']),
-          _planCard('ANUAL ELITE', '\$900.000', ['Todo lo del plan Elite', 'Ahorra \$300.000 al año', '12 meses por el precio de 9', 'Sesiones de entrenamiento ilimitadas', '2 meses de plan nutricional GRATIS', 'Evaluaciones físicas trimestrales'], subtitle: '/año'),
+          _planCard(context, 'BÁSICO', '\$60.000', ['Acceso al gimnasio 24/7', 'Área de pesas y cardio', 'Vestuarios y duchas', 'Wi-Fi gratuito', 'App móvil de seguimiento']),
+          _planCard(context, 'PREMIUM', '\$80.000', ['Todo lo del plan Básico', 'Clases grupales ilimitadas', '1 sesión de entrenamiento personal/mes', 'Descuentos en nutrición', 'Invitaciones para amigos']),
+          _planCard(context, 'ELITE', '\$100.000', ['Todo lo del plan Premium', '4 sesiones de entrenamiento personal/mes', 'Plan nutricional personalizado', 'Masajes deportivos mensuales', 'Parking privado', 'Toallas y amenities premium']),
+          _planCard(context, 'ANUAL ELITE', '\$900.000', ['Todo lo del plan Elite', 'Ahorra \$300.000 al año', '12 meses por el precio de 9', 'Sesiones de entrenamiento ilimitadas', '2 meses de plan nutricional GRATIS', 'Evaluaciones físicas trimestrales'], subtitle: '/año'),
           const SizedBox(height: 24),
         ]),
       ),
